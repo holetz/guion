@@ -1,37 +1,85 @@
 {
-  "schemaVersion": 2,
-  "source": "plugins/quenching",
-  "marketplace": ".claude-plugin/marketplace.json",
-  "versionConstant": "plugins/quenching/assets/bin/quenching/common/version.py",
-  "plugins": [
-    {
-      "name": "quenching-hud",
-      "path": "plugins/claude/quenching-hud",
-      "marketplace": true
-    }
-  ],
+  "schemaVersion": 3,
+  "source": "quenching",
+  "versionConstant": "quenching/assets/bin/quenching/common/version.py",
+  "plugins": [],
   "modules": [
     {
       "name": "quenching-specs",
       "owned": {
-        "commands": [
-          "specs",
-          "git",
-          "handoff.md"
+        "hooks": [
+          {
+            "name": "deny-claude-coauthor",
+            "event": "PreToolUse",
+            "matcher": "Bash|PowerShell|bash|powershell",
+            "timeout": 30,
+            "if": [
+              "Bash(git *)",
+              "Bash(gh pr *)",
+              "Bash(*cq git *)",
+              "PowerShell(git *)",
+              "PowerShell(gh pr *)",
+              "PowerShell(*cq git *)"
+            ]
+          },
+          {
+            "name": "guard-edits",
+            "event": "PreToolUse",
+            "matcher": "Edit|Write|MultiEdit|NotebookEdit|edit|create|str_replace_editor|apply_patch|create_file|replace_string_in_file|multi_replace_string_in_file|insert_edit_into_file|edit_notebook_file|createFile|editFiles",
+            "timeout": 30
+          },
+          {
+            "name": "adopt-worktree",
+            "event": "SessionStart",
+            "matcher": "startup|resume|clear|compact",
+            "timeout": 300
+          },
+          {
+            "name": "warn-hooks-inactive",
+            "event": "SessionStart",
+            "matcher": "startup|resume|clear|compact",
+            "timeout": 300
+          },
+          {
+            "name": "warn-surface-version",
+            "event": "SessionStart",
+            "matcher": "startup|resume|clear|compact",
+            "timeout": 30
+          },
+          {
+            "name": "warn-deploy-health",
+            "event": "SessionStart",
+            "matcher": "startup|resume|clear|compact",
+            "timeout": 30
+          },
+          {
+            "name": "spec-pointer",
+            "event": "SessionStart",
+            "matcher": "startup|resume|clear|compact",
+            "timeout": 30
+          },
+          {
+            "name": "report-check",
+            "event": "SubagentStop",
+            "matcher": "quenching-spec-runner|quenching-spec-verifier|spec-runner|spec-verifier",
+            "timeout": 30
+          }
         ],
-        "hooks": true,
         "mcp": true,
         "packages": [
           "specs",
           "git",
           "session",
-          "codex",
           "portal",
           "config",
           "mcp",
           "deploy"
         ],
-        "agents": true
+        "agents": true,
+        "skills": [
+          "quenching-specs",
+          "quenching-align"
+        ]
       },
       "generatedSupport": {
         "packages": [
@@ -49,23 +97,116 @@
           "specs-conclude",
           "specs-develop",
           "specs-execute",
-          "specs-create",
-          "specs-flows",
-          "git-flows"
+          "front-align"
         ],
         "router": true
       }
     },
     {
-      "name": "quenching-align",
+      "name": "quenching-git",
       "owned": {
-        "commands": [
-          "knowledge",
-          "components",
-          "align.md"
+        "skills": [
+          "quenching-git"
+        ],
+        "packages": [],
+        "agents": false,
+        "hooks": [
+          {
+            "name": "warn-git-add-all",
+            "event": "PreToolUse",
+            "matcher": "Bash|PowerShell|bash|powershell",
+            "timeout": 30,
+            "if": [
+              "Bash(git *)",
+              "PowerShell(git *)"
+            ]
+          },
+          {
+            "name": "guard-shell",
+            "event": "PreToolUse",
+            "matcher": "Bash|PowerShell|bash|powershell",
+            "timeout": 30,
+            "if": [
+              "Bash(git *)",
+              "Bash(*git *push*)",
+              "Bash(*git *branch*)",
+              "Bash(gh pr *)",
+              "Bash(az *repos pr *)",
+              "Bash(*nohup *)",
+              "Bash(*sleep *)",
+              "Bash(*&)",
+              "Bash(*worktree add*)",
+              "Bash(*.env*)",
+              "PowerShell(git *)",
+              "PowerShell(*git *push*)",
+              "PowerShell(*git *branch*)",
+              "PowerShell(gh pr *)",
+              "PowerShell(az *repos pr *)",
+              "PowerShell(*worktree add*)"
+            ]
+          }
+        ]
+      },
+      "generatedSupport": {
+        "packages": [
+          "common"
+        ],
+        "references": [
+          "align",
+          "components-command-new",
+          "git",
+          "knowledge-add",
+          "knowledge-align",
+          "knowledge-import",
+          "specs-align",
+          "specs-conclude",
+          "specs-develop",
+          "specs-execute",
+          "front-align"
+        ],
+        "router": true
+      }
+    },
+    {
+      "name": "quenching-knowledge",
+      "owned": {
+        "skills": [
+          "quenching-knowledge"
         ],
         "packages": [
-          "knowledge",
+          "knowledge"
+        ],
+        "agents": false
+      },
+      "generatedSupport": {
+        "packages": [
+          "common",
+          "session",
+          "controls"
+        ],
+        "references": [
+          "align",
+          "components-command-new",
+          "git",
+          "knowledge-add",
+          "knowledge-align",
+          "knowledge-import",
+          "specs-align",
+          "specs-conclude",
+          "specs-develop",
+          "specs-execute",
+          "front-align"
+        ],
+        "router": true
+      }
+    },
+    {
+      "name": "quenching-components",
+      "owned": {
+        "skills": [
+          "quenching-components"
+        ],
+        "packages": [
           "components"
         ],
         "agents": false
@@ -87,13 +228,8 @@
           "specs-conclude",
           "specs-develop",
           "specs-execute",
-          "components-command-eval",
-          "components-harness-align",
           "front-align",
-          "knowledge-documentation",
-          "knowledge-import-memory",
-          "knowledge-flows",
-          "components-flows"
+          "components-align"
         ],
         "router": true
       }
@@ -101,13 +237,11 @@
     {
       "name": "quenching-design",
       "owned": {
-        "commands": [
-          "design"
-        ],
         "packages": [
           "design"
         ],
-        "agents": false
+        "agents": false,
+        "skills": []
       },
       "generatedSupport": {
         "packages": [
@@ -124,8 +258,8 @@
           "specs-conclude",
           "specs-develop",
           "specs-execute",
-          "design-align",
-          "front-align"
+          "front-align",
+          "design-align"
         ],
         "router": true
       }
@@ -133,13 +267,11 @@
     {
       "name": "quenching-ops",
       "owned": {
-        "commands": [
-          "ops"
-        ],
         "packages": [
           "ops"
         ],
-        "agents": false
+        "agents": false,
+        "skills": []
       },
       "generatedSupport": {
         "packages": [
@@ -156,8 +288,8 @@
           "specs-conclude",
           "specs-develop",
           "specs-execute",
-          "ops-align",
-          "front-align"
+          "front-align",
+          "ops-align"
         ],
         "router": true
       }
@@ -165,13 +297,11 @@
     {
       "name": "quenching-proof",
       "owned": {
-        "commands": [
-          "proof"
-        ],
         "packages": [
           "proof"
         ],
-        "agents": false
+        "agents": false,
+        "skills": []
       },
       "generatedSupport": {
         "packages": [
@@ -190,8 +320,8 @@
           "specs-conclude",
           "specs-develop",
           "specs-execute",
-          "proof-align",
-          "front-align"
+          "front-align",
+          "proof-align"
         ],
         "router": true
       }
@@ -199,110 +329,11 @@
     {
       "name": "quenching-toolchain",
       "owned": {
-        "commands": [
-          "toolchain"
-        ],
         "packages": [
           "toolchain"
         ],
-        "agents": false
-      },
-      "generatedSupport": {
-        "packages": [
-          "common",
-          "controls"
-        ],
-        "references": [
-          "align",
-          "components-command-new",
-          "git",
-          "knowledge-add",
-          "knowledge-align",
-          "knowledge-import",
-          "specs-align",
-          "specs-conclude",
-          "specs-develop",
-          "specs-execute",
-          "toolchain-align",
-          "front-align"
-        ],
-        "router": true
-      }
-    },
-    {
-      "name": "quenching-delivery",
-      "owned": {
-        "commands": [
-          "delivery"
-        ],
-        "packages": [
-          "delivery"
-        ],
-        "agents": false
-      },
-      "generatedSupport": {
-        "packages": [
-          "common",
-          "controls"
-        ],
-        "references": [
-          "align",
-          "components-command-new",
-          "git",
-          "knowledge-add",
-          "knowledge-align",
-          "knowledge-import",
-          "specs-align",
-          "specs-conclude",
-          "specs-develop",
-          "specs-execute",
-          "delivery-align",
-          "front-align"
-        ],
-        "router": true
-      }
-    },
-    {
-      "name": "quenching-security",
-      "owned": {
-        "commands": [
-          "security"
-        ],
-        "packages": [
-          "security"
-        ],
-        "agents": false
-      },
-      "generatedSupport": {
-        "packages": [
-          "common",
-          "controls"
-        ],
-        "references": [
-          "align",
-          "components-command-new",
-          "git",
-          "knowledge-add",
-          "knowledge-align",
-          "knowledge-import",
-          "specs-align",
-          "specs-conclude",
-          "specs-develop",
-          "specs-execute"
-        ],
-        "router": true
-      }
-    },
-    {
-      "name": "quenching-opensource",
-      "owned": {
-        "commands": [
-          "opensource"
-        ],
-        "packages": [
-          "opensource"
-        ],
-        "agents": false
+        "agents": false,
+        "skills": []
       },
       "generatedSupport": {
         "packages": [
@@ -321,9 +352,99 @@
           "specs-develop",
           "specs-execute",
           "front-align",
-          "opensource-controls",
-          "opensource-align",
-          "opensource-readiness"
+          "toolchain-align"
+        ],
+        "router": true
+      }
+    },
+    {
+      "name": "quenching-delivery",
+      "owned": {
+        "packages": [
+          "delivery"
+        ],
+        "agents": false,
+        "skills": []
+      },
+      "generatedSupport": {
+        "packages": [
+          "common",
+          "controls"
+        ],
+        "references": [
+          "align",
+          "components-command-new",
+          "git",
+          "knowledge-add",
+          "knowledge-align",
+          "knowledge-import",
+          "specs-align",
+          "specs-conclude",
+          "specs-develop",
+          "specs-execute",
+          "front-align",
+          "delivery-align"
+        ],
+        "router": true
+      }
+    },
+    {
+      "name": "quenching-opensource",
+      "owned": {
+        "packages": [
+          "opensource"
+        ],
+        "agents": false,
+        "skills": []
+      },
+      "generatedSupport": {
+        "packages": [
+          "common",
+          "controls"
+        ],
+        "references": [
+          "align",
+          "components-command-new",
+          "git",
+          "knowledge-add",
+          "knowledge-align",
+          "knowledge-import",
+          "specs-align",
+          "specs-conclude",
+          "specs-develop",
+          "specs-execute",
+          "front-align",
+          "opensource-align"
+        ],
+        "router": true
+      }
+    },
+    {
+      "name": "quenching-security",
+      "owned": {
+        "packages": [
+          "security"
+        ],
+        "agents": false,
+        "skills": []
+      },
+      "generatedSupport": {
+        "packages": [
+          "common",
+          "controls"
+        ],
+        "references": [
+          "align",
+          "components-command-new",
+          "git",
+          "knowledge-add",
+          "knowledge-align",
+          "knowledge-import",
+          "specs-align",
+          "specs-conclude",
+          "specs-develop",
+          "specs-execute",
+          "security-align"
         ],
         "router": true
       }

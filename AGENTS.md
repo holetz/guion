@@ -31,7 +31,7 @@ one entry per term with a link to its full doc when one exists. `grep -i '<term>
   its [glossary.md](docs/glossary.md) is the term lookup.
 - [/docs/tutorials/](docs/tutorials/index.md) — learning-oriented pages ("get it running").
 - [/docs/how-to/](docs/how-to/index.md) — task-oriented recipes for a reader with a goal.
-- [/docs/explanation/](docs/explanation/index.md) — how and why, for the site's reader.
+- [/docs/documentation/](docs/documentation/index.md) — how and why, for the site's reader.
 - [/docs/project/](docs/project/index.md) — the manual for this repository: commands, configuration, layout.
 
 <!-- HOW TO FIND A TERM: the glossary is the repo's A–Z vocabulary index at

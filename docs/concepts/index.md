@@ -11,7 +11,7 @@ but are not a contract, a procedure, or a fact about a specific external asset. 
   current, code-derived **contract**); knowledge is "what we **understand**"
   (explanatory, non-binding). If it binds how code is written, it is a standard.
 - vs. the reader-facing quadrants [tutorials/](../tutorials/index.md),
-  [how-to/](../how-to/index.md), [explanation/](../explanation/index.md) and
+  [how-to/](../how-to/index.md), [documentation/](../documentation/index.md) and
   [project/](../project/index.md) — those are the published, human-facing pages; knowledge is
   internal team understanding. If it is a page for the docs site, it belongs to a quadrant.
 

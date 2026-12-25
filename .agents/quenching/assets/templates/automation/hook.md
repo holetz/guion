@@ -1,9 +1,9 @@
 # Hook mold — the three wiring shapes, narrowest first
 
-The mold `/quenching-components-hook-new` copies from. A hook is not one file: it is a **wiring** (where it
+The mold `/quenching-components hook-new` copies from. A hook is not one file: it is a **wiring** (where it
 is declared, which decides its scope) plus, for a `command` handler, a **script**. Pick the
 shape from the scope ladder
-(`.agents/quenching/assets/references/components-command-new/capabilities.md` §Hooks) — the narrowest
+(`.agents/quenching/references/components-command-new/capabilities.md` §Hooks) — the narrowest
 rung that still catches what the hook exists to catch — and delete the other two.
 
 ## Shape 1 — skill-scoped (frontmatter `hooks:` in the owning command)
@@ -17,14 +17,15 @@ hooks:
     - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: 'test -f "./.claude/hooks/<name>.py" || exit 0; python3 "./.claude/hooks/<name>.py"'
+          command: 'test -f "$CLAUDE_PROJECT_DIR/.claude/hooks/<name>.py" || exit 0; python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/<name>.py"'
           timeout: 10
 ```
 
-The `test -f … || exit 0` guard is **not optional** when the script is one another command merely
-*offers* to install: `python3 <missing-file>` exits 2, which the hook protocol reads as an error,
-so an unguarded handler reports a failure on every matched call in any repo that never installed
-it. Drop the guard only when the script ships with the hook and cannot be absent
+Both halves of the line carry the same path, and it starts at `$CLAUDE_PROJECT_DIR`, inside the
+double quotes. A hook runs in the session's current directory, so a `./` path misses the script from
+a subfolder: the guard then skips the check in silence, and without the guard `python3 <missing-file>`
+exits 2, which blocks the tool on `PreToolUse`. The `test -f … || exit 0` guard is **not optional**:
+a script that is not installed is a no-op, never an error on every matched call
 ([capabilities.md](../../references/components-command-new/capabilities.md) §Hooks).
 
 ## Shape 2 — operation-scoped (settings.json, event + matcher)
@@ -42,7 +43,7 @@ Fires on the matched tool calls, session-wide. The home for a check tied to an *
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ./.claude/hooks/<name>.py",
+            "command": "test -f \"$CLAUDE_PROJECT_DIR/.claude/hooks/<name>.py\" || exit 0; python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/<name>.py\"",
             "timeout": 10
           }
         ]
@@ -96,7 +97,7 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-<!-- MOLD (quenching · scoped hook) → wired by /quenching-components-hook-new under
+<!-- MOLD (quenching · scoped hook) → wired by /quenching-components hook-new under
      `/docs/standards/automation/hooks.md`, one plan → one OK.
 
      THE COST CLAIM. Every hook enters its plan with one line of arithmetic: which event ×

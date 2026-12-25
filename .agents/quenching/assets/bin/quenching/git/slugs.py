@@ -1,7 +1,7 @@
 """`cq git specs <branch>` — the `quenching-specs:` line a branch's own description carries,
 read plain and rewritten by read-merge-write. Absorbs the `python3 -c` block that used to sit
-copy-pasted inside `assets/references/git/isolation.md` §Marking the branch with the specs it
-built: `/quenching-specs:specs:execute` writes here after every task's commit, `/quenching-specs:specs:conclude`'s
+copy-pasted inside `.agents/quenching/references/git/isolation.md` §Marking the branch with the specs it
+built: `/quenching-specs execute` writes here after every task's commit, `/quenching-specs conclude`'s
 auto-discover reads here to resolve which spec(s) built a branch with no `--spec` given.
 
 `git config branch.<name>.description` is the same slot `git branch --edit-description` opens
@@ -15,6 +15,7 @@ from quenching.common.git import _git, _git_run
 from quenching.common.output import emit, refuse
 
 LINE_RE = re.compile(r"quenching-specs: (.*)")
+SPEC_ID_RE = re.compile(r"[0-9]+")
 
 
 def _read_specs(cwd: str, branch: str) -> tuple[list[str], list[str], int | None]:
@@ -34,6 +35,11 @@ def _read_specs(cwd: str, branch: str) -> tuple[list[str], list[str], int | None
 
 def cmd_specs(args) -> int:
     cwd = "."
+    # `--remove` takes any text, so a marking already written wrong can be cleaned.
+    if args.add is not None and not SPEC_ID_RE.fullmatch(args.add):
+        return refuse({"code": "git-specs-bad-id", "branch": args.branch,
+                       "message": f"{args.add!r} is not a spec id (digits only): --add takes "
+                                  "one id per call — nothing was written"}, args.json)
     lines, specs, idx = _read_specs(cwd, args.branch)
     if not args.add and not args.remove:
         emit(args.json, {"ok": True, "branch": args.branch, "specs": specs},

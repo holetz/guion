@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from quenching.common.frontmatter import parse_frontmatter
 from quenching.specs.parse.sections import parse_sections, section_state
-from quenching.specs.parse.tasks import parse_tasks
+from quenching.specs.parse.tasks import malformed_tasks, parse_tasks
 from quenching.specs.parse.text import body_after_frontmatter
 from quenching.specs.schema import (DEFAULT_VERIFICATION, VERIFICATION_POLICIES,
                                     load_schema)
@@ -68,6 +68,9 @@ def derive_info(spec: dict, text: str) -> dict:
         "sections": sections,
         "tasks": tasks,
         "links": links,
+        # The open document's task lines no reader above can see. An archived one is never
+        # rewritten: there the line is `validate`'s warning and stops nothing.
+        "malformed": malformed_tasks(text) if spec.get("phase") == "plans" else [],
         "stage": derive_stage(spec, sections, fm, tasks),
         "verification": _policy(fm),
         # THE DATE COMES FROM THE DOCUMENT, not from the descriptor. It used to be the
@@ -85,7 +88,7 @@ def board_state_of(info: dict, member_states: list[dict] | None = None) -> str:
     forbids a backend deriving anything of its own, and a board-state precedence is exactly
     that kind of derivation.
 
-    PRECEDENCE: `archived` (the `archive` phase) > `reviewed` (the record `/quenching-specs:specs:conclude`
+    PRECEDENCE: `archived` (the `archive` phase) > `reviewed` (the record `/quenching-specs conclude`
     stamps) > the derived stage. `reviewed` outranks the derived stage because it is the
     fact `plugin-configuration.md`'s `azureColumns` example maps to the `Aprovação` lane —
     the derived stage alone cannot tell "approved and executing" from "reviewed and awaiting

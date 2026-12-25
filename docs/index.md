@@ -17,7 +17,7 @@ language — [standards/agents/communication.md](standards/agents/communication.
 * [standards/](standards/index.md) — how **WE** do it (current contracts/conventions), by subject; agreed-but-unproven rules sit here as `authority: background`
 * [tutorials/](tutorials/index.md) — learning-oriented pages ("get it running")
 * [how-to/](how-to/index.md) — task-oriented recipes for a reader with a goal
-* [explanation/](explanation/index.md) — how and why, for the site's reader
+* [documentation/](documentation/index.md) — how and why, for the site's reader
 * [project/](project/index.md) — the manual for *this* repository: its commands, its automation, its layout
 * [concepts/](concepts/index.md) — generic knowledge we hold (domain concepts, explanations, learnings); ships the fixed [glossary.md](glossary.md) term lookup
 
@@ -27,7 +27,7 @@ language — [standards/agents/communication.md](standards/agents/communication.
 - `concepts/` = "generic **understanding** we hold" (concepts/explanations; non-binding).
 - `external/` = "facts about what **WE CONSUME** (external, background)".
 - `catalog/` = "our **data** / domain".
-- `tutorials/` `how-to/` `explanation/` `project/` = the **reader-facing** quadrants. A page you
+- `tutorials/` `how-to/` `documentation/` `project/` = the **reader-facing** quadrants. A page you
   would publish for a human belongs to one of them; internal team understanding goes to
   `concepts/`, a current contract to `standards/`.
 - The **task inbox** is the provider-owned `specs` front, **outside** this bundle.
