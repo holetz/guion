@@ -9,19 +9,46 @@ from __future__ import annotations
 import json
 import pathlib
 
+from quenching.common.io import NotUtf8, read_utf8
 from quenching.components.sections import (RULES_MARKER, expand_section_args, markdown_sections,
                                            select_sections, split_rule_and_rationale)
 
 
+_SOURCE = pathlib.Path(__file__).resolve().parents[5]
+_INSTALLED = ((".agents/skills/", "skills/"), (".agents/quenching/references/", "references/"))
+
+
+def resolve_installed(path: pathlib.Path) -> pathlib.Path:
+    """A path in the installed form (`.agents/skills/<name>/…`, `.agents/quenching/references/…`)
+    that is not on disk reads from the source it was installed from, when this `cq` runs beside one.
+    A file that exists is never redirected."""
+    if path.is_file():
+        return path
+    text = path.as_posix()
+    for installed, source in _INSTALLED:
+        if text.startswith(installed):
+            candidate = _SOURCE / source / text[len(installed):]
+            if candidate.is_file():
+                return candidate
+    return path
+
+
 def cmd_read(args, root: str) -> int:
-    path = pathlib.Path(args.path)
+    path = resolve_installed(pathlib.Path(args.path))
     if not path.is_file():
         payload = {"ok": False, "code": "sk-read-no-file", "path": str(path),
                    "message": f"{path} is not a file"}
         print(json.dumps(payload, indent=2, ensure_ascii=False) if args.json
               else f"error: {path} is not a file")
         return 2
-    heads = markdown_sections(path.read_text(encoding="utf-8"))
+    try:
+        text = read_utf8(path)
+    except NotUtf8 as exc:
+        payload = {"ok": False, "code": "sk-read-not-utf8", "path": str(path), "message": str(exc)}
+        print(json.dumps(payload, indent=2, ensure_ascii=False) if args.json
+              else f"error: {exc}")
+        return 2
+    heads = markdown_sections(text)
 
     if not args.sections:
         index = [{"heading": h["heading"], "level": h["level"], "chars": len(h["body"])}

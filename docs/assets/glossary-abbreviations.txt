@@ -7,9 +7,9 @@
 *[keychain]: The table holding each project's target-system credentials, read by the automation at runtime.
 *[Projeto]: A project: one automation in projetos//, discovered by the dashboard through project.json and run as a child process.
 *[projeto]: A project: one automation in projetos//, discovered by the dashboard through project.json and run as a child process.
-*[Queue]: A project's table (class Queue, subclass of BaseQueue) with one record per item to process and its resultsstatus.
-*[queue]: A project's table (class Queue, subclass of BaseQueue) with one record per item to process and its resultsstatus.
-*[Socket]: A socket control file in the project folder through which dashboard and automation exchange commands, status and questions.
-*[socket]: A socket control file in the project folder through which dashboard and automation exchange commands, status and questions.
-*[Template]: A project's template. file, downloadable in the dashboard, defining the expected load layout.
-*[template]: A project's template. file, downloadable in the dashboard, defining the expected load layout.
+*[Queue]: A project's table (class Queue, subclass of BaseQueue) with one record per item to process and its results_status.
+*[queue]: A project's table (class Queue, subclass of BaseQueue) with one record per item to process and its results_status.
+*[Socket]: A socket_ control file in the project folder through which dashboard and automation exchange commands, status and questions.
+*[socket]: A socket_ control file in the project folder through which dashboard and automation exchange commands, status and questions.
+*[Template]: A project's template.* file, downloadable in the dashboard, defining the expected load layout.
+*[template]: A project's template.* file, downloadable in the dashboard, defining the expected load layout.

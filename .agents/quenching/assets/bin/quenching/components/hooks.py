@@ -11,7 +11,8 @@ importing each other.
 """
 from __future__ import annotations
 
-from quenching.common.frontmatter import _frontmatter_body, _indented_run, _unquote
+from quenching.common.frontmatter import (_frontmatter_body, _indented_run, _unquote,
+                                          split_key)
 from quenching.common.output import finding
 
 TOOL_EVENTS = ("PreToolUse", "PostToolUse")   # the per-tool-call hook events
@@ -46,7 +47,8 @@ def parse_frontmatter_hooks(text: str) -> tuple[dict, bool]:
         return {}, True
     start = None
     for i, ln in enumerate(body):
-        if ln[:1] not in (" ", "\t") and ln.strip() == "hooks:":
+        found = split_key(ln)
+        if found and found[0] == "hooks" and not found[1].strip():
             start = i + 1
             break
     if start is None:
@@ -123,7 +125,7 @@ def hook_ladder_findings(hooks: dict, where_in: str, where: dict) -> list[dict]:
                     "every tool call, and every iteration in the repo pays it",
                     **at,
                     remedy="add a matcher, or state where it is wired why nothing "
-                           "narrower suffices (/quenching-align:components:hook:new owns the scope "
+                           "narrower suffices (/quenching-components hook-new owns the scope "
                            "ladder)"))
             for h in entry.get("hooks") or []:
                 if isinstance(h, dict) and str(h.get("type", "")).strip() in LLM_HANDLERS:
@@ -134,5 +136,5 @@ def hook_ladder_findings(hooks: dict, where_in: str, where: dict) -> list[dict]:
                         **at,
                         remedy="decide the deterministic path with a command handler "
                                "and keep the inference for the judgment tail "
-                               "(/quenching-align:components:hook:new owns the handler ladder)"))
+                               "(/quenching-components hook-new owns the handler ladder)"))
     return out

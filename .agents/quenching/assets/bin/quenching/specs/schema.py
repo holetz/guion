@@ -27,7 +27,22 @@ ASSET_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "..", "specs"))
 VERIFICATION_POLICIES = ("per-task", "per-section", "end-of-plan")
 DEFAULT_VERIFICATION = "per-section"
 OUTCOMES = ("done", "abandoned")
-# The four strategies `/quenching-specs:specs:conclude` offers. Two of them create no merge commit, so the
+
+
+def is_done(fm: dict) -> bool:
+    """Whether an archived spec delivered: `outcome: done`, or no outcome beside a `merge`
+    record (a PR the provider closed archives the spec that way). `abandoned` never is."""
+    outcome = str(fm.get("outcome") or "").strip()
+    return outcome == "done" or (not outcome and bool(fm.get("merge")))
+
+
+def is_abandoned(phase: object, outcome: object) -> bool:
+    """Whether a spec was given up: archived with an `outcome` other than `done`. It leaves every
+    total, of what is done and of what there is to do; the specs it lists keep their own state."""
+    return phase == "archive" and str(outcome or "").strip() not in ("", "done")
+
+
+# The four strategies `/quenching-specs conclude` offers. Two of them create no merge commit, so the
 # record has no subject to name and carries an explicit none instead — a fact about the
 # strategy, not a gap in the record.
 MERGE_STRATEGIES = ("merge-commit", "squash", "rebase", "fast-forward")
@@ -51,11 +66,12 @@ DEFAULT_SCHEMA: dict = {
     },
     "frontmatter": {
         "required": ["title", "date"],
-        "optional": ["verification", "priority", "refined", "approved", "branch", "pr", "reviewed",
-                     "merge", "buildCost", "run", "outcome", "workItemType", "epic", "dependsOn", "tags", "assignee", "start", "target"],
+        "optional": ["verification", "card", "priority", "refined", "approved", "branch", "pr", "reviewed",
+                     "merge", "buildCost", "run", "swept", "released", "testCost", "integrationDecision", "okr", "outcome", "workItemType", "level", "epic", "dependsOn", "tags", "assignee", "start", "target", "end", "subject", "team", "area", "owner", "assignees", "iteration", "milestone", "milestones", "classOfService", "due", "costOfDelay", "agentTime", "agentEffort", "humanEffort"],
         "verification": list(VERIFICATION_POLICIES),
         "outcome": list(OUTCOMES),
         "records": {
+            "card": {"fields": ["number", "provider"], "writtenBy": "create", "writeOnce": True},
             "priority": {"fields": ["level", "criticality", "complexity", "date"],
                          "writtenBy": "triage", "writeOnce": False, "label": "spec:ranked",
                          "complexity": {"levels": ["low", "medium", "high", "xhigh"],
@@ -64,10 +80,11 @@ DEFAULT_SCHEMA: dict = {
                         "writtenBy": "develop", "writeOnce": False,
                         "label": "spec:interrogated"},
             "approved": {"fields": ["date", "by"],
-                         "by": {"levels": ["human", "session", "low-gear", "orchestrator-forced"]},
+                         "by": {"levels": ["human", "human-in-context", "session", "low-gear",
+                                           "orchestrator-forced"]},
                          "writtenBy": "develop, or execute inline", "writeOnce": True,
                          "label": "spec:approved"},
-            "branch": {"fields": ["base", "work"],
+            "branch": {"fields": ["base", "work", "supersedes", "reason"],
                        "writtenBy": "execute, or git:branch", "writeOnce": True},
             "pr": {"fields": ["number", "url", "date"],
                    "writtenBy": "git:pr:create", "writeOnce": False},
@@ -82,11 +99,47 @@ DEFAULT_SCHEMA: dict = {
             "buildCost": {"fields": ["status", "date", "source", "measurements", "reason"],
                           "status": {"levels": ["measured", "unavailable"]},
                           "writtenBy": "conclude", "writeOnce": False},
+            "agentTime": {"fields": ["total", "elapsed", "sessions", "runtime", "scope", "date",
+                                     "permissionWait", "bySession"],
+                          "permissionWait": {"levels": ["none", "not-discounted"]},
+                          "scope": {"levels": ["build"]},
+                          "writtenBy": "conclude", "writeOnce": False},
+            "agentEffort": {"fields": ["minutes", "via", "by", "why", "date", "basis"],
+                            "basis": {"levels": ["none"]},
+                            "via": {"levels": ["human", "agent"]},
+                            "writtenBy": "effort", "writeOnce": False, "verb": "effort"},
+            "humanEffort": {"fields": ["decide", "review", "act", "via", "by", "why", "date"],
+                            "decide": {"levels": ["0", "5", "15", "30", "60", "120"]},
+                            "review": {"levels": ["0", "5", "15", "30", "60", "120"]},
+                            "act": {"levels": ["0", "5", "15", "30", "60", "120"]},
+                            "via": {"levels": ["human", "agent"]},
+                            "writtenBy": "effort", "writeOnce": False, "verb": "effort"},
             "run": {"fields": ["state", "verifier", "by", "date"],
-                    "state": {"levels": ["done", "continue", "blocked", "failed"]},
+                    "state": {"levels": ["done", "continue", "blocked", "failed", "interrupted"]},
                     "verifier": {"levels": ["pass", "fail", "not-run"]},
                     "by": {"levels": ["verifier"]},
                     "writtenBy": "spec-runner", "writeOnce": False},
+            "swept": {"fields": ["captured", "declined", "date"],
+                      "writtenBy": "conclude", "writeOnce": False},
+            "released": {"fields": ["date", "version"],
+                         "writtenBy": "git:promote", "writeOnce": False},
+            "testCost": {"fields": ["currency", "threshold", "estimated", "actual", "cuts",
+                                    "verdict", "by", "date"],
+                         "verdict": {"levels": ["pass", "stop", "unknown"]},
+                         "by": {"levels": ["human", "human-in-context", "session"]},
+                         "writtenBy": "git:release", "writeOnce": False},
+            "integrationDecision": {"fields": ["decision", "until", "by", "date"],
+                                    "decision": {"levels": ["include", "revert", "defer"]},
+                                    "by": {"levels": ["human", "human-in-context", "session"]},
+                                    "writtenBy": "po, or git:revert", "writeOnce": False},
+            "costOfDelay": {"fields": ["business", "time", "risk", "size", "date"],
+                            "writtenBy": "triage", "writeOnce": False,
+                            "business": {"levels": ["1", "2", "3", "5", "8", "13", "20"]},
+                            "time": {"levels": ["1", "2", "3", "5", "8", "13", "20"]},
+                            "risk": {"levels": ["1", "2", "3", "5", "8", "13", "20"]},
+                            "size": {"levels": ["xs", "s", "m", "l", "xl"]}},
+            "okr": {"fields": ["linked", "measured", "estimated", "pending", "date"],
+                    "writtenBy": "okr-link", "writeOnce": False, "verb": "okr-link"},
             "outcome": {"valuesFrom": "frontmatter.outcome",
                         "writtenBy": "conclude", "writeOnce": True},
         },
@@ -149,8 +202,8 @@ DEFAULT_SCHEMA: dict = {
 
 
 def _behavioral(node):
-    """A schema with the prose stripped. `note`/`why` exist for a human reading
-    schema.json; the embedded fallback has never carried them, and they are not what the
+    """A schema with the prose stripped. A `note`/`why` holding TEXT exists for a human reading
+    schema.json; an object under either name is a record FIELD's constraint and stays. the embedded fallback has never carried them, and they are not what the
     tool branches on.
 
     Moved verbatim out of the pre-refactor specs script. Left behind when `DEFAULT_SCHEMA` moved
@@ -158,7 +211,8 @@ def _behavioral(node):
     carries `note`/`why`) and `DEFAULT_SCHEMA` (which never has), a comparison that is `False`
     by construction and reports drift on every conformant pair."""
     if isinstance(node, dict):
-        return {k: _behavioral(v) for k, v in node.items() if k not in ("note", "why")}
+        return {k: _behavioral(v) for k, v in node.items()
+                if not (k in ("note", "why") and isinstance(v, str))}
     if isinstance(node, list):
         return [_behavioral(v) for v in node]
     return node
@@ -178,9 +232,9 @@ verification: <VERIFICATION>
 
 <!-- ONE spec is ONE file for its whole lifecycle. Phases enrich it; they never split it.
 
-     `cq specs new` stamps the frontmatter and `## Problem` ALONE — a captured spec is four
+     `.agents/quenching/bin/cq specs new` stamps the frontmatter and `## Problem` ALONE — a captured spec is four
      lines of body, not a thirteen-heading skeleton. Every other heading below is created on
-     first write by `cq specs section <id> "<Heading>" --write`, which inserts it in the
+     first write by `.agents/quenching/bin/cq specs section <id> "<Heading>" --write`, which inserts it in the
      canonical position with the guidance comment kept here.
 
      THE STAGE-SCOPED EXPLICIT-NONE RULE. A heading is required — and required to carry
@@ -213,9 +267,9 @@ verification: <VERIFICATION>
 
      MOMENT. Each section belongs to one of three moments on the spec's timeline: `decision`
      (the human, deciding whether to build), `build` (the executor, in step 4 of
-     `/quenching-specs:specs:execute`), `close` (`/quenching-specs:specs:conclude`, at archive time). `## Discoveries` belongs
+     `/quenching-specs execute`), `close` (`/quenching-specs conclude`, at archive time). `## Discoveries` belongs
      to none of them — captured indiscriminately while building, resolved later by
-     `/quenching-specs:specs:develop`'s triage sweep on its own schedule. An orchestrator sends an executor
+     `/quenching-specs develop`'s triage sweep on its own schedule. An orchestrator sends an executor
      exactly the `build` set; that is what lets one file serve every moment without bloating
      agent context. -->
 
@@ -248,7 +302,7 @@ verification: <VERIFICATION>
 <!-- MOMENT: build + PARSED. Gate: ready (derived).
 
      Declared scope for human review. The `### Standards this spec will write into
-     /docs/standards/` sub-heading below is PARSED by `cq specs validate`: every
+     /docs/standards/` sub-heading below is PARSED by `.agents/quenching/bin/cq specs validate`: every
      `/docs/standards/**.md` path bulleted under it must be named by a `## Tasks` item, or
      validate emits `sp-impact-uncovered` (warn). Keep that heading text verbatim — it is the
      anchor.
@@ -337,7 +391,7 @@ verification: <VERIFICATION>
 <!-- MOMENT: build. Gate: ready (derived).
 
      Checkboxes `- [ ] <id> <text>` grouped under `### N. <Section>` headings.
-     `cq specs task --spec <id> --check <task-id>` flips one mechanically — NEVER hand-edit the
+     `.agents/quenching/bin/cq specs task --spec <id> --check <task-id>` flips one mechanically — NEVER hand-edit the
      `[ ]` / `[x]` character. `--subject <line>` records the commit that implements it.
 
      AN ITEM IS EITHER A TASK OR A MEMBER SPEC. A checkbox whose text carries
@@ -348,9 +402,10 @@ verification: <VERIFICATION>
        - [ ] S2 Migration — spec: #2139 — after: S1
 
      A spec with at least one spec item is a COMPOSITE and needs no `workItemType: epic`.
-     `### N.` headings are waves: one wave is a feature, more than one is an epic. A
+     `### N.` headings are waves and take no part in the level: a composite is a feature, and
+     only `level: epic` declares an epic. A
      composite may be a member of another, and a spec may belong to several. Its items'
-     state is derived from the members and never ticked here (`cq specs link add|remove`).
+     state is derived from the members and never ticked here (`.agents/quenching/bin/cq specs link add|remove`).
 
      A checkbox MAY carry indented metadata lines directly beneath it:
 
@@ -362,8 +417,13 @@ verification: <VERIFICATION>
 
      files:    the paths this task may touch. Declaring them is what PERMITS the task to be
                handed to an executor sub-agent, and what makes a `[P]` marker checkable.
-               A trailing parenthetical is closed grammar: `(new)` is the ONLY reserved
-               annotation, and anything else is refused with `sp-files-annotation`.
+               A trailing parenthetical is closed grammar, and exactly two are reserved:
+               `(new)` marks a path about to be created; `(operational)` declares a task
+               that writes no repository file at all — the marker IS its whole `files:`,
+               its proof is the `verify:`, and the verifier accepts it with no commit sha.
+               Anything else is refused as `sp-files-annotation`; the marker beside a path
+               is refused as `sp-files-operational`, and the marker with no `verify:` is
+               warned as `sp-operational-no-verify`.
      pattern:  an existing file to imitate — the cheapest context an executor can be given.
      verify:   the command that proves the task done. WHEN it runs is the `verification`
                frontmatter policy, not this section's business. With no `verify:` line the
@@ -380,7 +440,7 @@ verification: <VERIFICATION>
 
      Set HERE, at definition time, and NEVER inferred while building. Honoured only when the
      marked tasks' `files:` sets are provably disjoint and none writes into `/docs/` —
-     `cq specs parallel` checks the disjunction mechanically rather than judging it in prose.
+     `.agents/quenching/bin/cq specs parallel` checks the disjunction mechanically rather than judging it in prose.
      Serial execution is the default and needs no marker.
 
      A BLOCKED task is a visible marker, not a hidden counter:
@@ -397,10 +457,10 @@ verification: <VERIFICATION>
 
 ## Discoveries
 
-<!-- MOMENT: none — triage, resolved by `/quenching-specs:specs:develop`'s discoveries bank whenever it runs,
+<!-- MOMENT: none — triage, resolved by `/quenching-specs develop`'s discoveries bank whenever it runs,
      not tied to one of the three. No gate — appended during execution.
 
-     One line per discovery, appended by `cq specs discover <id> "<text>"` while building.
+     One line per discovery, appended by `.agents/quenching/bin/cq specs discover <id> "<text>"` while building.
      Captured INDISCRIMINATELY: whether one is worth acting on is triage's judgment, not the
      executor's.
 
@@ -415,13 +475,26 @@ verification: <VERIFICATION>
 
      What actually happened, written at archive time: what shipped, what was left out, what
      the next reader needs to know. `outcome: done | abandoned` is stamped into the
-     frontmatter by `cq specs promote --to archive`; this section is the prose behind it.
+     frontmatter by `.agents/quenching/bin/cq specs promote --to archive`; this section is the prose behind it.
 
      For an abandoned spec, the reason it will not be built is the whole content. -->
 """
 
 
+_SCHEMA_MEMO: dict[str, dict] = {}
+
+
 def load_schema() -> dict:
+    """The schema, parsed once per process and path: a listing derives ~1000 documents and
+    each used to re-read and re-parse `schema.json`. Callers treat it as read-only."""
+    p = os.path.join(ASSET_DIR, "schema.json")
+    hit = _SCHEMA_MEMO.get(p)
+    if hit is None:
+        hit = _SCHEMA_MEMO[p] = _load_schema_uncached()
+    return hit
+
+
+def _load_schema_uncached() -> dict:
     p = os.path.join(ASSET_DIR, "schema.json")
     txt = read_text(p)
     if txt:
@@ -503,7 +576,7 @@ def headings_for_moment(moment: str, schema: dict | None = None) -> list[str]:
     """The canonical headings declared `moment: <moment>`, in canonical order.
 
     `## Discoveries` declares no `moment` — resolved on its own schedule by
-    `/quenching-specs:specs:develop`'s triage sweep, not one of `decision` / `build` / `close` — so it never
+    `/quenching-specs develop`'s triage sweep, not one of `decision` / `build` / `close` — so it never
     matches here, by construction rather than by exclusion list."""
     s = schema or load_schema()
     return [x["heading"] for x in sorted(s["sections"], key=lambda d: d.get("order", 0))
